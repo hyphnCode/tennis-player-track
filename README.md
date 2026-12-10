@@ -36,9 +36,7 @@ streamlit run main.py
 Créer un fichier `.env` contenant :
 
 ```text
-OPENAI_API_KEY=
-SUPABASE_URL=
-SUPABASE_KEY=
+RAPID_API_KEY=
 ```
 
 ## Technologies utilisées
