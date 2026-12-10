@@ -16,7 +16,7 @@ Application Streamlit permettant de suivre l'actualité de joueurs de tennis.
 ### Cloner le projet
 
 ```bash
-git clone https://github.com/votre-compte/tennis-pulse.git
+git clone https://github.com/hyphnCode/tennis-player-pulse.git
 ```
 
 ### Installer les dépendances
