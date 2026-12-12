@@ -25,13 +25,9 @@ git clone https://github.com/hyphnCode/tennis-player-pulse.git
 pip install -r requirements.txt
 ```
 
-### Lancer l'application
-
-```bash
-python -m streamlit run main.py
-```
-
 ## Configuration
+
+### Variables d'environnement
 Créer un fichier `.env` contenant :
 
 ```text
@@ -43,7 +39,7 @@ Puis s'abonner à "Tennis API - ATP WTA ITF" (Consulter la doc pour plus d'infor
 
 N8N_PROD_URL correspond au lien http PROD du trigger (NewsRequest) après chargement du DemoDayProject.json dans n8n
 
-## Créer table supabase
+### Table supabase
 SQL Editor
 ```text
 CREATE TABLE TennisNews (
@@ -58,6 +54,13 @@ CREATE TABLE TennisNews (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 ```
+
+### Lancer l'application
+
+```bash
+python -m streamlit run main.py
+```
+
 ## Technologies utilisées
 - Python
 - Streamlit
