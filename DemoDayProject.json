@@ -1,0 +1,841 @@
+{
+  "name": "DemoDayProject",
+  "nodes": [
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "openai/gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "OPENAI/GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=You are a sports news analyst specializing in {{ $json.player }}.\nAnalyze the provided articles according to the following rules:\n- Group similar topics and remove duplicate information.\n- Categorize each topic using one of the following categories: Results, Ranking, Tournaments, Injuries, Interviews, Statistics, Team, Off-court.\n- Write a short title and a concise summary for each topic in at least 200 words.\n- Assess and rate the importance of each topic on a scale from 1 to 4:\n  - 1 = Critical\n  - 2 = Major\n  - 3 = Moderate\n  - 4 = Minor\n\nDo not invent information.\nReturn only valid JSON format"
+            },
+            {
+              "content": "=Analyze the following articles provided in list format.\n{{ JSON.stringify($json.articles)}}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_schema",
+              "schema": "{\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"topics\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"category\": {\n            \"type\": \"string\"\n          },\n          \"importance\": {\n            \"type\": \"integer\"\n          },\n          \"importance_label\": {\n            \"type\": \"string\"\n          },\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"summary\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"category\",\n          \"importance\",\n          \"importance_label\",\n          \"title\",\n          \"summary\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"topics\"\n  ]\n}",
+              "strict": true
+            }
+          },
+          "temperature": 0.4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -576,
+        -1024
+      ],
+      "id": "ce1f055d-afe0-4f43-8e25-23570be2a492",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "1sPgZuXmEfVg2nWK",
+          "name": "OpenAI account 52"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.articles }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "array",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    },
+                    "id": "53152892-1ae9-4f10-a1d8-ea867f9a8388"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Yes"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e5a9e4aa-e8e5-4a5d-bfd6-bfb304d39f13",
+                    "leftValue": "={{ $json.articles }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "array",
+                      "operation": "empty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "No"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -736,
+        -736
+      ],
+      "id": "e13a95a2-85d3-4269-9240-b1317068a813",
+      "name": "AnyNews?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "38537b23-739c-4274-80ed-35027de40f3d",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -32,
+        -1024
+      ],
+      "id": "2dca8ec7-b799-4a0c-92f4-0cd7170afcca",
+      "name": "isSomethingWrong"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# On transforme l'input en liste unique contenant\n# les données à stocker dans supabase pour\n# qu''elles soient bouclées dans le noeud\noutput = []\nplayer = _items[0][\"json\"][\"body\"].get(\"player\", \"\")\nrequester = _items[0][\"json\"][\"body\"].get(\"requester\", \"\")\n\n\nfor topic in _items[0][\"json\"][\"topics\"]:\n    output.append({\n        \"json\": {\n            \"player\": player,\n            \"requester\": requester,\n            \"category\": topic[\"category\"],\n            \"importance\": topic[\"importance\"],\n            \"importance_label\": topic[\"importance_label\"],\n            \"title\": topic[\"title\"],\n            \"summary\": topic[\"summary\"]\n        }\n    })\n\nreturn output\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        -432
+      ],
+      "id": "3038b572-d572-4236-ba45-196a81edcdd1",
+      "name": "GenerateBatchInsert"
+    },
+    {
+      "parameters": {
+        "tableId": "tennisnews",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "requester",
+              "fieldValue": "={{ $json.requester }}"
+            },
+            {
+              "fieldId": "player",
+              "fieldValue": "={{ $json.player }}"
+            },
+            {
+              "fieldId": "category",
+              "fieldValue": "={{ $json.category }}"
+            },
+            {
+              "fieldId": "importance",
+              "fieldValue": "={{ $json.importance }}"
+            },
+            {
+              "fieldId": "importance_label",
+              "fieldValue": "={{ $json.importance_label }}"
+            },
+            {
+              "fieldId": "title",
+              "fieldValue": "={{ $json.title }}"
+            },
+            {
+              "fieldId": "summary",
+              "fieldValue": "={{ $json.summary }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        912,
+        -432
+      ],
+      "id": "df2d23b1-5d8e-4b6f-b36b-676473f28fbe",
+      "name": "SupabaseStorage",
+      "credentials": {
+        "supabaseApi": {
+          "id": "kflwArk6M1W1e8p1",
+          "name": "Supabase account 33"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "27b7b3ca-0c2d-42f7-a16f-a1e1c90590a0",
+              "leftValue": "={{ $json.isoDate.split('T')[0] }}",
+              "rightValue": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -1248,
+        -928
+      ],
+      "id": "47d7f14d-cb0b-4191-8fd8-3d55c1b9cfcf",
+      "name": "GetDailyNews"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1056,
+        -736
+      ],
+      "id": "91f4cd5e-de38-4063-88f0-c7912bfb456b",
+      "name": "DailyNews&Player"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        400,
+        -432
+      ],
+      "id": "8d02b03f-1105-43aa-995a-ab15b82db5dd",
+      "name": "Results&Inputs"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo-day-ahk",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1952,
+        -416
+      ],
+      "id": "20988be2-d294-4800-8e78-0bab467affb6",
+      "name": "NewsRequest",
+      "webhookId": "282f4589-39c3-4f9f-a1d0-aa2949f9160c"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        912,
+        -624
+      ],
+      "id": "1b165aef-9fc5-4e07-b3b6-c2743a3ebe0c",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"statusCode\": 200,\n  \"topics\": {{ $json.topics }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        400,
+        -784
+      ],
+      "id": "60c08d0d-3ca2-4295-97e7-69bb7e2e2bf2",
+      "name": "StatusCode200"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"statusCode\": 404\n  \"message\": \"No datas for the player\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -64,
+        -624
+      ],
+      "id": "2bf8ba7d-a04b-40ae-9b94-5802158d4303",
+      "name": "StatusCode404",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "url": "=https://www.bing.com/news/search?q={{ encodeURIComponent($json.body.player) }}&format=rss&setlang=en-US",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -1648,
+        -800
+      ],
+      "id": "7d7c2343-2b82-4a02-8bf2-39497e2d5ea7",
+      "name": "BingNews",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://news.google.com/rss/search?q={{ encodeURIComponent($json.body.player) }}&hl=en-US&gl=US&ceid=US:en",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -1648,
+        -1088
+      ],
+      "id": "fe1c5712-47c7-4c20-97c0-422b64097905",
+      "name": "GoogleNews",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1424,
+        -944
+      ],
+      "id": "d7027eda-3c30-48db-a62b-a2684091cf66",
+      "name": "Concatenate"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/sport/tennis/rss.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -1648,
+        -944
+      ],
+      "id": "8e807fe0-18a9-48ac-a17f-55cfa4ac1ee8",
+      "name": "BBCnews",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Loop over input items and add a new field called 'my_new_field' to the JSON of each one\narticles = []\nplayer = \"\"\nrequester = \"\"\n\n# Recherche du joueur\nfor item in _items:\n    if \"body\" in item[\"json\"]:\n        player = item[\"json\"][\"body\"].get(\"player\", \"\")\n        break\n\n# Recherche du requester\nfor item in _items:\n    if \"body\" in item[\"json\"]:\n        requester = item[\"json\"][\"body\"].get(\"requester\", \"\")\n        break\n\n# Recherche des articles\nfor item in _items:\n    if \"title\" not in item[\"json\"]:\n        continue\n\n    title = item[\"json\"].get(\"title\", \"\")\n    content = item[\"json\"].get(\"contentSnippet\", \"\")\n\n    #Ajout uniquement des articles parlant du joueur \n    text = (title + \" \" + content).lower()\n    isPlayerInText = (player != \"\") and (player.lower().split()[-1] in text)\n    if isPlayerInText:\n        title = title.rsplit(\"-\")[0]\n        articles.append(f\"{title}. {content}\")\n\nreturn [{\n    \"json\": {\n        \"player\": player,\n        \"requester\": requester,\n        \"articles\": articles\n    }\n}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -896,
+        -736
+      ],
+      "id": "8a610ea9-6197-4b2a-bbbb-857a8b4382cc",
+      "name": "PlayerFilter&Clean",
+      "notesInFlow": false,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "status = _items[0][\"json\"][\"output\"][0][\"status\"]\ntext = _items[0][\"json\"][\"output\"][0][\"content\"][0][\"text\"]\ntopics = text[\"topics\"]\ncategories = [\"Results\", \"Ranking\", \"Tournaments\", \"Injuries\", \"Interviews\", \"Statistics\", \"Team\", \"Off-court\"]\nimportances = {\n    1: \"Critical\",\n    2: \"Major\",\n    3: \"Moderate\",\n    4: \"Minor\"\n}\n\nisValidResponse = True\n\n#Vérification du statut\nif status != \"completed\":\n  isValidResponse = False\n\n#Conformité des champs\nif isValidResponse:\n  for topic in topics:\n    if not (\"category\" in topic and\n            \"importance\" in topic and\n            \"importance_label\" in topic and\n            \"title\" in topic and\n            \"summary\" in topic\n    ):\n      isValidResponse = False\n      break\n      \n    # Conformité des types\n    if not (isinstance(topic[\"category\"], str) and\n            isinstance(topic[\"importance\"], int) and\n            isinstance(topic[\"importance_label\"], str) and\n            isinstance(topic[\"title\"], str) and\n            isinstance(topic[\"summary\"], str)\n    ):\n      isValidResponse = False\n      break\n\n    # Titre et resumé non vides\n    if (topic[\"title\"].strip() == \"\") or (topic[\"summary\"].strip() == \"\"):\n      isValidResponse = False\n      break\n      \n    # Conformité de la categorie\n    if topic[\"category\"] not in categories:\n      isValidResponse = False\n      break\n\n    #Conformité de l'importance_label\n    if topic[\"importance_label\"] not in importances.values():\n      isValidResponse = False\n      break\n\n    #Conformité de la plage de valeurs pour l'importance\n    if (topic[\"importance\"] < 1) or (topic[\"importance\"] > 4):\n      isValidResponse = False\n      break\n    \n    # Correspondance importance/importance_label\n    if topic[\"importance_label\"] !=  importances.get(topic[\"importance\"]):\n      isValidResponse = False\n      break\n  \n\nreturn [{\n    \"json\": {\n        \"error\": not isValidResponse,\n        \"topics\": topics\n    }\n}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        -1024
+      ],
+      "id": "2bd2108a-898b-471e-a9f6-afed40292f81",
+      "name": "FormatEvaluation"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c0e9bcf4-1a41-4171-bcb2-50489ea4a413",
+              "name": "player",
+              "value": "=player = {{ $('PlayerFilter&Clean').first().json.player }},",
+              "type": "string"
+            },
+            {
+              "id": "5d12c066-cfdd-4e4a-8e53-26a9542ce516",
+              "name": "articles",
+              "value": "={{ $('PlayerFilter&Clean').first().json.articles }}",
+              "type": "string"
+            },
+            {
+              "id": "2243b73f-7e42-4121-9037-ed78a81e0ffa",
+              "name": "attempt",
+              "value": "={{ $runIndex + 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        240,
+        -1040
+      ],
+      "id": "35d50a10-18e4-4bb6-808c-2a168c86a28b",
+      "name": "PrepareRetry"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"statusCode\": 500,\n  \"message\": \"Invalid LLM response\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        704,
+        -928
+      ],
+      "id": "23da1373-2bd8-4bf4-ab4a-28cced72d11e",
+      "name": "StatusCode500"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "50c80dac-e275-4dd8-a013-c1d1beebe58a",
+              "leftValue": "={{ $json.attempt }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -1040
+      ],
+      "id": "f61a866b-8563-47a2-9e0d-1870c9054206",
+      "name": "RetryLLM?"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst articles = $input.all().map(item => item.json);\n\nconst player = articles[0].player;\nconst requester = articles[0].requester;\n\nconst html = `\n<div style=\"\n  font-family: Arial, Helvetica, sans-serif;\n  color: #333333;\n  line-height: 1.6;\n  max-width: 700px;\n  margin: 0 auto;\n  padding: 20px;\n  background-color: #ffffff;\n\">\n\n  <!-- TITRE PRINCIPAL -->\n  <h1 style=\"\n    color: #DFFF00;\n    font-size: 38px;\n    font-weight: 900;\n    margin: 0 0 15px 0;\n    line-height: 1.2;\n    text-shadow: 1px 1px 2px #777777;\n  \">\n    ${player} News\n  </h1>\n\n  <!-- INTRODUCTION -->\n  <p style=\"\n    font-size: 21px;\n    font-weight: 600;\n    color: #444444;\n    margin: 0 0 30px 0;\n  \">\n    The latest news and updates selected for you:\n  </p>\n\n  <!-- LISTE DES ACTUALITÉS -->\n  ${articles.map(article => `\n    <div style=\"\n      margin-bottom: 30px;\n      padding-bottom: 22px;\n      border-bottom: 1px solid #dddddd;\n    \">\n\n      <h2 style=\"\n        font-size: 21px;\n        font-weight: 700;\n        color: #222222;\n        line-height: 1.4;\n        margin: 0 0 15px 0;\n      \">\n        ${article.title}\n      </h2>\n\n      <p style=\"\n        font-size: 15px;\n        margin: 8px 0;\n      \">\n        <strong>Category:</strong> ${article.category}\n      </p>\n\n      <p style=\"\n        font-size: 15px;\n        margin: 8px 0;\n      \">\n        <strong>Importance:</strong> ${article.importance_label}\n      </p>\n\n      <p style=\"\n        font-size: 15px;\n        line-height: 1.7;\n        color: #444444;\n        margin-top: 15px;\n      \">\n        ${article.summary}\n      </p>\n\n    </div>\n  `).join('')}\n\n  <!-- PIED DE PAGE -->\n  <div style=\"\n    text-align: center;\n    margin-top: 35px;\n    padding-top: 20px;\n    border-top: 1px solid #eeeeee;\n  \">\n    <p style=\"\n      font-size: 13px;\n      color: #999999;\n    \">\n      This newsletter was generated automatically by TennisFan.\n    </p>\n  </div>\n\n</div>\n`;\n\nreturn [{\n  json: {\n    player,\n    requester,\n    subject: `${player} News`,\n    html\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        -432
+      ],
+      "id": "2b834318-3f18-4450-bfa4-79ec255b90f1",
+      "name": "BuildNewsletter"
+    },
+    {
+      "parameters": {
+        "sendHTML": true,
+        "subject": "={{ $json.subject }}",
+        "htmlContent": "={{ $json.html }}",
+        "sender": "TennisFan <jourdanflor@gmail.com>",
+        "recipients": "={{ $json.requester }}",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.sendInBlue",
+      "typeVersion": 1.1,
+      "position": [
+        1456,
+        -432
+      ],
+      "id": "5d360834-946e-4b92-8870-9233c3c9d68e",
+      "name": "SendNewsletter",
+      "credentials": {
+        "sendInBlueApi": {
+          "id": "xyfGMqrKugnorJZc",
+          "name": "Brevo account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "FormatEvaluation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AnyNews?": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "StatusCode404",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "isSomethingWrong": {
+      "main": [
+        [
+          {
+            "node": "PrepareRetry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "StatusCode200",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Results&Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GenerateBatchInsert": {
+      "main": [
+        [
+          {
+            "node": "SupabaseStorage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SupabaseStorage": {
+      "main": [
+        [
+          {
+            "node": "BuildNewsletter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GetDailyNews": {
+      "main": [
+        [
+          {
+            "node": "DailyNews&Player",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DailyNews&Player": {
+      "main": [
+        [
+          {
+            "node": "PlayerFilter&Clean",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Results&Inputs": {
+      "main": [
+        [
+          {
+            "node": "GenerateBatchInsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NewsRequest": {
+      "main": [
+        [
+          {
+            "node": "DailyNews&Player",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Results&Inputs",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "BingNews",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GoogleNews",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "BBCnews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "StatusCode200": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "StatusCode404": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BingNews": {
+      "main": [
+        [
+          {
+            "node": "Concatenate",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "GoogleNews": {
+      "main": [
+        [
+          {
+            "node": "Concatenate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Concatenate": {
+      "main": [
+        [
+          {
+            "node": "GetDailyNews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BBCnews": {
+      "main": [
+        [
+          {
+            "node": "Concatenate",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "PlayerFilter&Clean": {
+      "main": [
+        [
+          {
+            "node": "AnyNews?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FormatEvaluation": {
+      "main": [
+        [
+          {
+            "node": "isSomethingWrong",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PrepareRetry": {
+      "main": [
+        [
+          {
+            "node": "RetryLLM?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "StatusCode500": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RetryLLM?": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "StatusCode500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BuildNewsletter": {
+      "main": [
+        [
+          {
+            "node": "SendNewsletter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6cfde329-ae44-44a9-bb3a-bac7421b4f57",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "644cb2fadaf799142cabedc804be74ca15a60aa2cb7fb443c746a73e415e7dbe"
+  },
+  "nodeGroups": [],
+  "id": "bx5cpEc8ZDsLlLSt",
+  "tags": []
+}

@@ -1,13 +1,23 @@
+import os
+import dotenv
 import requests
+
+# Gestionnaire des appels web_hook n8n
 
 class WbHook():
 
     wbh_url: str
     jsonParams: dict
     jsonResponse: dict
+    
 
-    def __init__(self, wbh_url: str, params: dict):
-        self.wbh_url = wbh_url
+    def __init__(self, params: dict, isPublished: bool = False):
+        dotenv.load_dotenv()
+        if isPublished:
+            self.wbh_url =  os.getenv("N8N_PROD_URL")
+        else:
+            self.wbh_url = os.getenv("N8N_RE7_URL")
+
         self.jsonParams = params
         self.jsonResponse = {}
 

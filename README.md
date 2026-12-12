@@ -28,19 +28,37 @@ pip install -r requirements.txt
 ### Lancer l'application
 
 ```bash
-streamlit run main.py
+python -m streamlit run main.py
 ```
 
 ## Configuration
-
 Créer un fichier `.env` contenant :
 
 ```text
 RAPID_API_KEY=
+N8N_PROD_URL=
 ```
+La clé API RAPID_API_KEY s'obtient en s'inscirivant sur https://rapidapi.com/hub
+Puis s'abonner à "Tennis API - ATP WTA ITF" (Consulter la doc pour plus d'informations)
 
+N8N_PROD_URL correspond au lien http PROD du trigger (NewsRequest) après chargement du DemoDayProject.json dans n8n
+
+## Créer table supabase
+SQL Editor
+```text
+CREATE TABLE TennisNews (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    requester TEXT,
+    player TEXT,	
+    category TEXT,
+    importance INTEGER,
+    importance_label TEXT,
+    title TEXT,
+    summary TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+```
 ## Technologies utilisées
-
 - Python
 - Streamlit
 - n8n
@@ -48,6 +66,5 @@ RAPID_API_KEY=
 - Supabase
 - RSS Feeds
 
-## Auteur
-
-Adlane HASSEN KHODJA
+## Auteurs
+Florian JOURDAN | Thomas METIER | Adlane HASSEN KHODJA
