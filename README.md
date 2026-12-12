@@ -27,6 +27,7 @@ pip install -r requirements.txt
 
 ### Charger le projet dans n8n
  - Télécharger le fichier "DemoDayProject.json" puis le charger dans n8n
+ - Publier le workflow
 
 ## Configuration
 
