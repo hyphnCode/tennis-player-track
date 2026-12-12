@@ -6,7 +6,7 @@ isPublishedWorkflow = True
 tennisAPI = RapidAPI(nb_of_players=50)
 
 try:
-    #players = ["1. Alexandre Zverev (GER)", "2. Carlos Alcaraz (ESP)", "3. Jannik Sinner (ITA)", "4. Nick Kyrgios (ENG)", "5. HK Adlane"]
+    
     players = tennisAPI.getPlayers()
 
     st.title("Tennis Player Track")
