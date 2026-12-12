@@ -25,6 +25,9 @@ git clone https://github.com/hyphnCode/tennis-player-pulse.git
 pip install -r requirements.txt
 ```
 
+### Charger le projet dans n8n
+ - Télécharger le fichier "DemoDayProject.json" puis le charger dans n8n
+
 ## Configuration
 
 ### Variables d'environnement
@@ -34,14 +37,14 @@ Créer un fichier `.env` contenant :
 RAPID_API_KEY=
 N8N_PROD_URL=
 ```
-La clé API RAPID_API_KEY s'obtient en s'inscirivant sur https://rapidapi.com/hub
+La clé API "RAPID_API_KEY" s'obtient en s'inscirivant sur https://rapidapi.com/hub
 Puis s'abonner à "Tennis API - ATP WTA ITF" (Consulter la doc pour plus d'informations)
 
-N8N_PROD_URL correspond au lien http PROD du trigger (NewsRequest) après chargement du DemoDayProject.json dans n8n
+"N8N_PROD_URL" correspond au lien http PROD du trigger (NewsRequest) après chargement du DemoDayProject.json dans n8n
 
 ### Table supabase
-SQL Editor
-```text
+Créer une table dans supabase
+```sql
 CREATE TABLE TennisNews (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     requester TEXT,
