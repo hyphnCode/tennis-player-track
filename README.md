@@ -1,4 +1,4 @@
-# 🎾 Tennis Player Pulse
+# 🎾 Tennis Player Track
 
 Application Streamlit permettant de suivre l'actualité de joueurs de tennis.
 
@@ -11,6 +11,14 @@ Application Streamlit permettant de suivre l'actualité de joueurs de tennis.
 - Catégorisation automatique
 - Synthèse des informations importantes
 
+## Prérequis
+ - Compte n8n avec les authentifications suivantes:
+    - OpenAI (model gpt-40-mini)
+    - Supabase
+    - Brevo 
+ - Accès à https://rapidapi.com/hub et abonnement à "Tennis API - ATP WTA ITF"
+
+ 
 ## Installation
 
 ### Cloner le projet
